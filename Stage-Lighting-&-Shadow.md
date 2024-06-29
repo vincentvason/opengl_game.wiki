@@ -69,3 +69,12 @@ After all meshes are drawn, the camera position is set according to the position
 	Camera camera(WIDTH, HEIGHT, stage.m_camera_start_position, 0.002f);
 ...
 ```
+
+# Lighting and Shadow
+Lighting and Shadow are processed in Default Shader Program (See [default.vert](https://github.com/vincentvason/opengl_game/blob/main/Trickshot/Trickshot/Shaders/default.vert), [default.geom](https://github.com/vincentvason/opengl_game/blob/main/Trickshot/Trickshot/Shaders/default.geom), and [defealt.frag](https://github.com/vincentvason/opengl_game/blob/main/Trickshot/Trickshot/Shaders/default.vert) file).
+
+## Vertex Shader (Model-View-Projection Matrix)
+I used Vertex Shader to apply for each position from the location of each vertex multiplied by <code>u_camera_matrix</code> which is obtained from <code>setReferenceMatrices</code> function in [camera.cpp](https://github.com/vincentvason/opengl_game/blob/main/Trickshot/Trickshot/Components/camera.cpp)/.h.
+
+
+
