@@ -73,8 +73,82 @@ After all meshes are drawn, the camera position is set according to the position
 # Lighting and Shadow
 Lighting and Shadow are processed in Default Shader Program (See [default.vert](https://github.com/vincentvason/opengl_game/blob/main/Trickshot/Trickshot/Shaders/default.vert), [default.geom](https://github.com/vincentvason/opengl_game/blob/main/Trickshot/Trickshot/Shaders/default.geom), and [defealt.frag](https://github.com/vincentvason/opengl_game/blob/main/Trickshot/Trickshot/Shaders/default.vert) file).
 
-## Vertex Shader (Model-View-Projection Matrix)
+## Model-View-Projection Matrix
 I used Vertex Shader to apply for each position from the location of each vertex multiplied by <code>u_camera_matrix</code> which is obtained from <code>setReferenceMatrices</code> function in [camera.cpp](https://github.com/vincentvason/opengl_game/blob/main/Trickshot/Trickshot/Components/camera.cpp)/.h.
 
+### Model (Model to World) Matrix
+Model Matrix is not used in stage creation since only the transition is applied, but full model matrix calculation can be found in <code>[model.cpp](https://github.com/vincentvason/opengl_game/blob/main/Trickshot/Trickshot/Components/model.cpp)/.h</code>
+```
+...
+        glm::mat4 translation_matrix = glm::translate(glm::mat4(1.0f), translation);
+	glm::mat4 rotation_matrix = glm::mat4_cast(rotation);
+	glm::mat4 scale_matrix = glm::scale(glm::mat4(1.0f), scale);
+...
+```
+Model Matrix is calculated by the multiplication of three matrices including Translation, Rotation, and Scales.
+
+![image](https://github.com/vincentvason/opengl_game/assets/15789782/c0dbd36b-db2d-411e-ba02-e7bb43f1c3c5)
+
+### View (World to View) Matrix
+View Matrix calculation is in <code>[camera.cpp] (https://github.com/vincentvason/opengl_game/blob/main/Trickshot/Trickshot/Components/camera.cpp)/.h</code>. This matrix changes position from the world to align with the camera position and orientation.
+```
+...
+        m_view_matrix = glm::lookAt(m_position, m_position + m_orientation, m_up);
+...
+```
+There are three parameters:
+- <code>eye</code>: is the position of the camera's viewpoint.
+- <code>center</code>: is the position of the reference viewpoint that looking to. It should be eye position + normalised vector of orientation.
+- <code>up</code>: is vector that define up position. In OpenGL it will be Y-Positive (0,1,0).
+
+![image](https://github.com/vincentvason/opengl_game/assets/15789782/6a9f2e70-4ba6-49dd-ad75-70961726bc92)
+
+For View Matrix Calculation, please see the [document](https://registry.khronos.org/OpenGL-Refpages/gl2.1/xhtml/gluLookAt.xml).
+
+### Projection (View to Projection) Matrix
+Projection Matrix calculation is in <code>[camera.cpp](https://github.com/vincentvason/opengl_game/blob/main/Trickshot/Trickshot/Components/camera.cpp)/.h</code>. This matrix cliping position from the view in 3-D into 2-D. 
+```
+...
+        m_projection_matrix = glm::perspective(glm::radians(fov_deg), (float)m_width / m_height, near_plane, far_plane);
+...
+```
+There are four parameters:
+- <code>fovy</code>: The field of view angle, in degrees, in the y direction. This determines the field of view in the x direction.
+- <code>aspect</code>: Ratio of x (scene's width) to y (scene's height). This determines the field of view in the x direction.
+- <code>near_plane</code> and <code>far_plane</code>: Distance from the viewer to the near and far clipping plane, respectively.
+
+![image](https://github.com/vincentvason/opengl_game/assets/15789782/a100c807-a05f-49f3-b533-79ffd94d2dee)
+
+For View Matrix Calculation, please see the [document](https://registry.khronos.org/OpenGL-Refpages/gl2.1/xhtml/gluPerspective.xml).
+
+### Finalization
+In this project, we multiply View and Projection as Camera Matrix then send it to the shader's program through uniform. Model Matrix also be send on uniform through model function (which is not used in this project.)
+
+In [camera.cpp](https://github.com/vincentvason/opengl_game/blob/main/Trickshot/Trickshot/Components/camera.cpp):
+```
+...
+        m_camera_matrix = m_projection_matrix * m_view_matrix;
+...
+```
+In [default.vert](https://github.com/vincentvason/opengl_game/blob/main/Trickshot/Trickshot/Shaders/default.vert):
+```
+...
+// Imports the camera matrix
+uniform mat4 u_camera_matrix;
+// Imports the transformation matrices
+uniform mat4 u_translation_matrix;
+uniform mat4 u_rotation_matrix;
+uniform mat4 u_scale_matrix;
+
+gl_Position = u_model_matrix * u_translation_matrix * u_rotation_matrix * u_scale_matrix * vec4(l_position, 1.0f);
+data_out.camera_position = u_camera_position;
+...
+```
+In [default.frag](https://github.com/vincentvason/opengl_game/blob/main/Trickshot/Trickshot/Shaders/default.frag):
+```
+...
+vec3 view_direction = normalize(io_camera_position - io_position);
+...
+```
 
 
